@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BELT_HEIGHT, BELT_SPEED } from '../config.js';
 
 const STEP = 1.1, RADIUS = 0.35, HEIGHT = 1.78, EYE = 1.62;
+const CLIMB = 2.05;      // how tall a ledge of junk you can scramble up
+const HEAP_PAD = 0.45;   // keeps the camera out of the junk
 
 // First-person walker that can climb the heap, stand on belts and bump into things.
 export class Player {
@@ -20,8 +22,8 @@ export class Player {
   ground(x, z, feet) {
     const P = this.game.pile;
     let g = 0;
-    const s = P.surfaceAt(x, z);
-    if (s <= feet + STEP) g = s;
+    // Stand on the junk under you. If junk slides onto you, you get lifted on top of it.
+    g = Math.max(P.surfaceAt(x, z), P.maxTopAround(x, z, 0.2) - 0.45);
     for (const b of this.game.yard.colliders) {
       if (x + RADIUS * 0.5 < b.min.x || x - RADIUS * 0.5 > b.max.x || z + RADIUS * 0.5 < b.min.z || z - RADIUS * 0.5 > b.max.z) continue;
       if (b.max.y <= feet + 0.6) g = Math.max(g, b.max.y);
@@ -31,8 +33,7 @@ export class Player {
 
   blockedByHeap(x, z, feet) {
     const P = this.game.pile;
-    for (const [ox, oz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) if (P.surfaceAt(x + ox, z + oz) > feet + STEP) return true;
-    return false;
+    return P.maxTopAround(x, z, HEAP_PAD) > feet + CLIMB;
   }
 
   update(dt, input, enabled) {

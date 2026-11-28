@@ -91,6 +91,7 @@ export class Pile {
       this.totalCells += h;
     }
     this._relaxAll();
+    this._coreVer = null;
     return this._placeSecrets(r);
   }
 
@@ -155,6 +156,45 @@ export class Pile {
     return Math.max(top, own - 0.6) * CELL;
   }
   columnTop(x, z) { return this.height(this.toCol(x), this.toCol(z)) * CELL; }
+  // Highest column top touching the square of half-size r around (x, z), in metres.
+  maxTopAround(x, z, r) {
+    let m = 0;
+    for (let cx = this.toCol(x - r); cx <= this.toCol(x + r); cx++)
+      for (let cz = this.toCol(z - r); cz <= this.toCol(z + r); cz++) m = Math.max(m, this.height(cx, cz));
+    return m * CELL;
+  }
+
+  // A solid, dark "packed junk" surface just under the visible items, so gaps
+  // between items never show daylight and the heap never looks hollow.
+  _buildCore() {
+    const A = this.game.assets;
+    const geo = new THREE.PlaneGeometry(G * CELL, G * CELL, G, G);
+    geo.rotateX(-Math.PI / 2);
+    const uv = geo.attributes.uv, pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 2.5, pos.getZ(i) / 2.5);
+    const mat = A.pbr('rusty_metal_02', { color: 0x6e5a48, metalness: 0.5 });
+    mat.side = THREE.DoubleSide;
+    mat.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.22;');
+    };
+    this.core = new THREE.Mesh(geo, mat);
+    this.core.receiveShadow = true; this.core.castShadow = true;
+    this.core.frustumCulled = false;
+    this.group.add(this.core);
+  }
+
+  _updateCore() {
+    if (!this.core) this._buildCore();
+    const pos = this.core.geometry.attributes.position;
+    // vertex (i, j) sits on the corner shared by columns (i-1..i, j-1..j)
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
+      const h = Math.min(this.height(i - 1, j - 1), this.height(i, j - 1), this.height(i - 1, j), this.height(i, j));
+      pos.setY(j * (G + 1) + i, h > 0 ? h * CELL - 0.35 : -0.05);
+    }
+    pos.needsUpdate = true;
+    this.core.geometry.computeVertexNormals();
+    this.core.geometry.computeBoundingSphere();
+  }
 
   raycast(origin, dir, maxDist) {
     const p = origin.clone();
@@ -241,7 +281,7 @@ export class Pile {
       const ci = cx * G + cz, h = this.heights[ci];
       if (!h) continue;
       const minN = Math.min(this.height(cx + 1, cz), this.height(cx - 1, cz), this.height(cx, cz + 1), this.height(cx, cz - 1));
-      const start = Math.max(0, Math.min(h - 1, minN - 1));
+      const start = Math.max(0, Math.min(h - 1, minN));
       const wx = this.colCenter(cx), wz = this.colCenter(cz);
       const dx = wx - camPos.x, dz = wz - camPos.z;
       for (let y = start; y < h; y++) {
@@ -323,6 +363,7 @@ export class Pile {
     if (this.dirty) {
       this.lastLodPos.copy(camPos);
       this.rebuild(camPos, lodDist);
+      if (this._coreVer !== this.removedCount + ':' + this.totalCells) { this._coreVer = this.removedCount + ':' + this.totalCells; this._updateCore(); }
       this.dirty = false;
     }
   }
@@ -338,6 +379,7 @@ export class Pile {
     const un = (s, arr) => { const bin = atob(s); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); };
     un(d.cells, this.cells); un(d.vars, this.vars); un(d.heights, this.heights);
     this.totalCells = d.total; this.removedCount = d.removed || 0;
+    this._coreVer = null;
     this.dirty = true;
   }
 }
