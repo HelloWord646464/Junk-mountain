@@ -46,12 +46,15 @@ const MODELS = [
   ['sledgehammer_01', 2596, 0, 1024], ['crowbar_01', 2300, 0, 1024], ['garden_gloves_01', 4000, 0, 512],
 ];
 
+// High-detail copies of the held tools for the first-person view: full mesh, 2K textures.
+const HQ_TOOLS = ['rusted_spade_01', 'picke_dirty_01', 'sledgehammer_01', 'crowbar_01', 'metal_detector'];
+
 // [id, size, maps]
 const TEXTURES = [
   ['rusty_metal_02', '1k'], ['rusty_corrugated_iron', '2k'], ['corrugated_iron_02', '1k'], ['metal_plate', '1k'],
   ['painted_metal_shutter', '1k'], ['concrete_floor_worn_001', '2k'], ['gravel_ground_01', '2k'], ['brown_mud_dry', '2k'],
   ['asphalt_02', '1k'], ['brown_leather', '1k'], ['box_profile_metal_sheet', '1k'], ['rusty_painted_metal', '1k'],
-  ['metal_grate_rusty', '1k'],
+  ['metal_grate_rusty', '1k'], ['fabric_leather_02', '2k'], ['cotton_jersey', '1k'], ['leather_white', '2k'],
 ];
 
 async function get(url, dest) {
@@ -122,6 +125,21 @@ async function doTexture([id, size]) {
   console.log('texture', id);
 }
 
+async function doHqTool(id) {
+  const out = path.join(OUT, 'models', id + '.hq.glb');
+  if (fs.existsSync(out)) return;
+  const info = await api(id);
+  const g = info.gltf['2k'].gltf;
+  const dir = path.join(CACHE, id + '_2k');
+  const gltfPath = await get(g.url, path.join(dir, path.basename(g.url)));
+  for (const [rel, f] of Object.entries(g.include)) await get(f.url, path.join(dir, rel));
+  const doc = await io.read(gltfPath);
+  await doc.transform(dedup(), flatten(), join({ keepNamed: false }), weld(), prune(),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [2048, 2048], quality: 88 }));
+  await io.write(out, doc);
+  console.log('hq tool', id, Math.round(triCount(doc)), 'tris', (fs.statSync(out).size / 1024 | 0) + 'KB');
+}
+
 const seen = new Set();
 const queue = MODELS.filter(m => !seen.has(m[0]) && seen.add(m[0]));
 const workers = Array.from({ length: 4 }, async () => {
@@ -129,6 +147,7 @@ const workers = Array.from({ length: 4 }, async () => {
 });
 await Promise.all(workers);
 for (const t of TEXTURES) { try { await doTexture(t); } catch (e) { console.error('FAIL tex', t[0], e.message); } }
+for (const id of HQ_TOOLS) { try { await doHqTool(id); } catch (e) { console.error('FAIL hq', id, e.message); } }
 console.log('done');
 
 // Second pass: some meshes refuse to simplify (UV seams, many parts). For far-away

@@ -23,6 +23,7 @@ import { Machines, machineVisual, DIRS } from './game/machines.js';
 import { Power } from './game/power.js';
 import { Player } from './game/player.js';
 import { Ticket } from './game/ticket.js';
+import { Viewmodel } from './game/viewmodel.js';
 import { UI } from './ui/ui.js';
 
 const SAVE_KEY = 'junk-mountain-save-v1';
@@ -210,34 +211,17 @@ class Game {
   }
 
   _makeViewmodel() {
-    this.vm = new THREE.Group();
-    this.vm.position.set(0.42, -0.46, -0.78);
-    this.camera.add(this.vm);
     this.heldAnchor = new THREE.Group();
     this.heldAnchor.position.set(0.05, -0.3, -0.95);
     this.camera.add(this.heldAnchor);
-    this.swing = 0;
+    this.viewmodel = new Viewmodel(this);
+    this.renderer.addOverlay(this.viewmodel.scene, this.viewmodel.camera);
   }
 
   refreshViewmodel() {
-    if (!this.vm) return;
-    this.vm.clear();
-    let id, size;
-    if (this.scannerOut) { id = 'metal_detector'; size = 1.0; }
-    else { const t = this.economy.toolDef; id = t.model; size = 0.95; }
-    const m = this.assets.instance(id, size, { shadows: false });
-    m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-    // tools are modelled lying along their longest axis; stand the handle up toward the camera
-    const dims = this.assets.models[id]?.dims;
-    if (dims) {
-      if (dims.x >= dims.y && dims.x >= dims.z) m.rotation.z = Math.PI / 2;
-      else if (dims.z >= dims.y && dims.z >= dims.x) m.rotation.x = Math.PI / 2;
-    }
-    const tilt = new THREE.Group();
-    tilt.rotation.set(1.55, 0.3, 0.25); // working end forward and up, handle toward the camera
-    tilt.add(m);
-    this.vm.add(tilt);
-    this.vmTool = tilt;
+    if (!this.viewmodel) return;
+    const id = this.scannerOut ? 'metal_detector' : this.economy.toolDef.model;
+    if (id !== this.viewmodel.id) this.viewmodel.setTool(id);
   }
 
   makeSpecialMesh(code) {
@@ -456,6 +440,7 @@ class Game {
       this.swing += dt * 10;
       if (this.digProgress >= 1) {
         this.digProgress = 0; this._digKey = null;
+        this.viewmodel.impact();
         this.audio.dig(hit.point);
         this.player.shake = Math.min(1, this.player.shake + 0.25);
         this.digCell(hit.cx, hit.cy, hit.cz);
@@ -498,14 +483,12 @@ class Game {
     if (this.held) { const { o, d } = this._lookRay(); this._dropHeld(o, d); }
     this.build.on = true; this.build.demolish = false;
     this.ui.showBuild(true);
-    this.vm.visible = false;
   }
   exitBuild() {
     this.build.on = false; this.build.drag = null;
     this.ghost.clear(); this.rangeRing.visible = false; this.demoBox.visible = false;
     for (const g of this.beltGhosts) g.visible = false;
     this.ui.showBuild(false);
-    if (this.vm) this.vm.visible = true;
   }
 
   _buildActions() {
@@ -643,8 +626,7 @@ class Game {
     this.torch.intensity = this.torchOn ? (this.economy.upgrades.has('torch') ? 90 : 45) : 0;
     this.torch.distance = this.economy.upgrades.has('torch') ? 40 : 24;
     this.lights.update(this.camera.position);
-    this.vm.visible = playing && !this.build.on;
-    this._animateViewmodel(dt);
+    this._animateViewmodel(dt, playing);
     this.audio.setListener(this.camera.position, this.player.forward());
     this.audio.ambient(dt, this.sky.night);
     if (playing) this.ui.update(dt);
@@ -652,12 +634,13 @@ class Game {
     this.input.endFrame();
   }
 
-  _animateViewmodel(dt) {
-    if (!this.vmTool) return;
-    const p = this.digProgress, sw = Math.sin(this.swing) * (p > 0 ? 1 : 0);
-    const bob = Math.sin(this.player.bob) * 0.012 * this.player.bobAmt;
-    this.vm.position.set(0.42 + bob, -0.46 + Math.abs(bob) - (this.held ? 0.35 : 0), -0.78 + (this.scannerOut ? -0.05 : 0));
-    this.vmTool.rotation.x = 1.55 + sw * 0.35 + (this.scannerOut ? 0.25 : 0);
+  _animateViewmodel(dt, playing) {
+    const P = this.player, I = this.input;
+    this.viewmodel.update(dt, {
+      digProgress: this.digProgress, moving: Math.hypot(P.vel.x, P.vel.z) > 0.5, sprint: I.down('ShiftLeft'),
+      bob: P.bob, bobAmt: P.bobAmt, mouseDx: I.mouse.dx, mouseDy: I.mouse.dy, vy: P.vel.y,
+      visible: playing && !this.build.on && !this.held, scanning: this.scannerOut,
+    });
     if (this.held) {
       this.heldAnchor.position.set(0.05, -0.3 + this.charge * 0.05, -0.95 + this.charge * 0.25);
       this.held.mesh.rotation.y += dt * 0.6;

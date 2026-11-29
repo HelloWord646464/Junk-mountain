@@ -143,9 +143,10 @@ export const MODEL_LIST = [
   'barrel_stove', 'steel_frame_shelves_01', 'metal_tool_chest', 'tool_cart', 'hand_truck', 'wooden_ladder', 'flood_lights',
   'weed_plant_02', 'large_iron_gate', 'WetFloorSign_01', 'security_light', 'old_military_compressor', 'metal_detector',
   'rusted_spade_01', 'picke_dirty_01', 'sledgehammer_01', 'crowbar_01', 'cement_bag',
+  'rusted_spade_01.hq', 'picke_dirty_01.hq', 'sledgehammer_01.hq', 'crowbar_01.hq', 'metal_detector.hq',
 ];
 export const TEXTURE_LIST = [
   'rusty_metal_02', 'rusty_corrugated_iron', 'corrugated_iron_02', 'metal_plate', 'painted_metal_shutter',
   'concrete_floor_worn_001', 'gravel_ground_01', 'brown_mud_dry', 'asphalt_02', 'brown_leather', 'box_profile_metal_sheet',
-  'rusty_painted_metal', 'metal_grate_rusty',
+  'rusty_painted_metal', 'metal_grate_rusty', 'fabric_leather_02', 'cotton_jersey', 'leather_white',
 ];

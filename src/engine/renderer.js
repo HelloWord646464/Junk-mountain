@@ -76,6 +76,14 @@ export class Renderer {
     addEventListener('resize', () => this.resize());
   }
 
+  // A scene drawn on top of the world after ambient occlusion (first-person tools).
+  addOverlay(scene, camera) {
+    const pass = new RenderPass(scene, camera);
+    pass.clear = false; pass.clearDepth = true;
+    this.composer.insertPass(pass, this.composer.passes.indexOf(this.gtao) + 1);
+    this.overlayCamera = camera;
+  }
+
   get preset() { return QUALITY[this.quality]; }
 
   applyQuality(q, sun) {
@@ -96,6 +104,7 @@ export class Renderer {
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
     if (this.camera) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+    if (this.overlayCamera) { this.overlayCamera.aspect = w / h; this.overlayCamera.updateProjectionMatrix(); }
     if (this.composer) {
       this.composer.setPixelRatio(ratio);
       this.composer.setSize(w, h);

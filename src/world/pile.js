@@ -172,7 +172,7 @@ export class Pile {
     geo.rotateX(-Math.PI / 2);
     const uv = geo.attributes.uv, pos = geo.attributes.position;
     for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 2.5, pos.getZ(i) / 2.5);
-    const mat = A.pbr('rusty_metal_02', { color: 0x6e5a48, metalness: 0.5 });
+    const mat = A.pbr('rusty_metal_02', { color: 0x4d3f33, metalness: 0.4 });
     mat.side = THREE.DoubleSide;
     mat.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb *= 0.22;');
