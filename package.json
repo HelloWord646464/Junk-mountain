@@ -1,7 +1,7 @@
 {
   "name": "junk-mountain",
   "productName": "Junk Mountain",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Dig, sort, sell and automate your way through a mountain of junk to find a lost lottery ticket.",
   "author": "Junk Mountain",
   "license": "UNLICENSED",
@@ -55,9 +55,19 @@
         "AppImage"
       ],
       "category": "Game"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "HelloWord646464",
+        "repo": "Junk-mountain",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
+    "@fontsource/barlow-condensed": "^5.1.0",
+    "@fontsource/ibm-plex-mono": "^5.1.0",
     "@gltf-transform/core": "^4.1.1",
     "@gltf-transform/extensions": "^4.1.1",
     "@gltf-transform/functions": "^4.1.1",
@@ -65,10 +75,14 @@
     "electron-builder": "^25.1.8",
     "meshoptimizer": "^0.22.0",
     "sharp": "^0.33.5",
-    "vite": "^5.4.11",
-    "@fontsource/barlow-condensed": "^5.1.0",
-    "@fontsource/ibm-plex-mono": "^5.1.0",
-    "three": "^0.170.0"
+    "three": "^0.170.0",
+    "vite": "^5.4.11"
   },
-  "dependencies": {}
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HelloWord646464/Junk-mountain.git"
+  }
 }

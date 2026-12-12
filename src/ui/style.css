@@ -210,3 +210,7 @@ button { font: inherit; color: inherit; }
   #compass { width: 240px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* self-updater */
+.update-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--teal); padding: 10px 14px; max-width: 420px; font-size: 18px; }
+.update-box.ready { border-left-color: var(--hazard); }

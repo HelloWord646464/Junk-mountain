@@ -44,6 +44,29 @@ app.commandLine.appendSwitch('enable-gpu-rasterization');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 app.commandLine.appendSwitch('force_high_performance_gpu');
 
+// ---------- self-updating ----------
+// Checks the GitHub releases page on start-up (and every 30 minutes), downloads a
+// newer version in the background and tells the game, which offers "Restart to update".
+let updateStatus = { state: 'idle' };
+function sendUpdate(s) { updateStatus = s; if (win && !win.isDestroyed()) win.webContents.send('update-status', s); }
+function startUpdater() {
+  if (!app.isPackaged) return;
+  let autoUpdater;
+  try { ({ autoUpdater } = require('electron-updater')); } catch { return; }
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('checking-for-update', () => sendUpdate({ state: 'checking' }));
+  autoUpdater.on('update-available', info => sendUpdate({ state: 'downloading', version: info.version, percent: 0 }));
+  autoUpdater.on('update-not-available', () => sendUpdate({ state: 'latest' }));
+  autoUpdater.on('download-progress', p => sendUpdate({ state: 'downloading', version: updateStatus.version, percent: Math.round(p.percent) }));
+  autoUpdater.on('update-downloaded', info => sendUpdate({ state: 'ready', version: info.version }));
+  autoUpdater.on('error', e => sendUpdate({ state: 'error', message: String(e && e.message || e).slice(0, 200) }));
+  ipcMain.on('install-update', () => { if (updateStatus.state === 'ready') autoUpdater.quitAndInstall(true, true); });
+  const check = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(check, 4000);
+  setInterval(() => { if (updateStatus.state !== 'ready' && updateStatus.state !== 'downloading') check(); }, 30 * 60 * 1000);
+}
+
 app.whenReady().then(() => {
   protocol.handle('app', req => {
     const { pathname } = new URL(req.url);
@@ -53,6 +76,8 @@ app.whenReady().then(() => {
   });
   ipcMain.on('quit', () => app.quit());
   ipcMain.on('fullscreen', (_e, on) => win && win.setFullScreen(!!on));
+  ipcMain.handle('app-info', () => ({ version: app.getVersion(), update: updateStatus }));
   createWindow();
+  startUpdater();
 });
 app.on('window-all-closed', () => app.quit());

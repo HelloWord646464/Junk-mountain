@@ -28,13 +28,17 @@
         <button id="btn-controls" class="btn">Controls</button>
         <button id="btn-quit" class="btn">Quit</button>
       </div>
+      <div id="update-box" class="update-box" hidden>
+        <span id="update-text"></span>
+        <button id="btn-update" class="btn primary small" hidden>Restart to update</button>
+      </div>
       <div id="confirm-new" class="confirm" hidden>
         <p>Start over? Your current yard and money will be lost.</p>
         <button id="btn-new-yes" class="btn danger">Start a new yard</button>
         <button id="btn-new-no" class="btn">Keep my yard</button>
       </div>
     </div>
-    <p class="credits">Models and textures: Poly Haven (CC0)</p>
+    <p class="credits"><span id="version"></span> · Models and textures: Poly Haven (CC0)</p>
   </div>
 
   <div id="hud" hidden>

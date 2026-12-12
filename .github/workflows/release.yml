@@ -24,7 +24,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: JunkMountain-Windows
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
       - id: ver
         shell: bash
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
@@ -46,7 +49,10 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Junk Mountain ${{ steps.ver.outputs.version }}
           make_latest: true
-          files: release/*.exe
+          files: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
           body: |
             Download **JunkMountainSetup-${{ steps.ver.outputs.version }}.exe** below and run it.
             Windows may show "Windows protected your PC" because the game isn't code-signed: click **More info → Run anyway**.

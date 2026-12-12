@@ -15,6 +15,7 @@ export class UI {
     this.shopTab = 'tools';
     this._buildCompass();
     this._wireMenu();
+    this._initUpdates();
     addEventListener('keydown', e => this._panelKey(e, true));
     addEventListener('keyup', e => this._panelKey(e, false));
   }
@@ -42,6 +43,36 @@ export class UI {
     $('btn-controls').onclick = () => this.openControls(true);
     $('btn-quit').onclick = () => { this.game.save(); window.desktop?.quit(); };
   }
+  // ---------- self-updater (desktop app only) ----------
+  _initUpdates() {
+    this.update = { state: 'idle' };
+    const v = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
+    $('version').textContent = v ? `Version ${v}` : '';
+    $('btn-update').onclick = () => this.installUpdate();
+    const D = window.desktop;
+    if (!D?.info) return;
+    D.info().then(i => { $('version').textContent = `Version ${i.version}`; this._onUpdate(i.update); }).catch(() => {});
+    D.onUpdate(s => this._onUpdate(s));
+  }
+  _onUpdate(s) {
+    const prev = this.update.state;
+    this.update = s;
+    const box = $('update-box'), txt = $('update-text');
+    box.classList.toggle('ready', s.state === 'ready');
+    $('btn-update').hidden = s.state !== 'ready';
+    if (s.state === 'downloading') { box.hidden = false; txt.textContent = `Downloading update ${s.version || ''}… ${s.percent || 0}%`; }
+    else if (s.state === 'ready') { box.hidden = false; txt.textContent = `Update ${s.version} is ready.`; }
+    else box.hidden = true;
+    if (s.state === 'downloading' && prev !== 'downloading' && this.panel !== 'menu') this.toast(`Downloading update ${s.version} in the background`);
+    if (s.state === 'ready' && prev !== 'ready' && this.panel !== 'menu') this.toast(`Update ${s.version} is ready: press Esc and choose Restart to update`, 'good');
+  }
+  installUpdate() {
+    if (this.update.state !== 'ready') return;
+    if (this.game.started) this.game.save();
+    $('update-text').textContent = 'Restarting…';
+    window.desktop?.installUpdate();
+  }
+
   enterPlay() {
     $('menu').hidden = true; $('hud').hidden = false; $('panel').hidden = true;
     this.panel = null;
@@ -175,6 +206,7 @@ export class UI {
         <button class="btn primary" data-close>Resume</button>
         <button class="btn" id="p-settings">Settings</button>
         <button class="btn" id="p-controls">Controls</button>
+        ${this.update.state === 'ready' ? `<button class="btn primary" id="p-update">Restart to update (${esc(this.update.version)})</button>` : ''}
         <button class="btn" id="p-save">Save game</button>
         <button class="btn" id="p-menu">Save &amp; exit to menu</button>
       </div></div>`);
@@ -182,6 +214,7 @@ export class UI {
     $('p-settings').onclick = () => this.openSettings();
     $('p-controls').onclick = () => this.openControls();
     $('p-save').onclick = () => { this.game.save(); this.toast('Game saved', 'good'); };
+    if ($('p-update')) $('p-update').onclick = () => this.installUpdate();
     $('p-menu').onclick = () => { this.game.save(); this.closePanel(); this.game.toMenu(); };
   }
 
